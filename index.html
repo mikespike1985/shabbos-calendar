@@ -61,8 +61,8 @@
 <body>
 <main>
   <h1>Leave work in time for Shabbos.</h1>
-  <p class="lede">Choose your community and your working hours. You get one calendar file with a private, out-of-office block from the time you need to leave until the end of your working day, for every Friday and festival eve in the next twelve months.</p>
-  <p class="fine">Nothing is uploaded. Candle-lighting times come from hebcal.com for the place you pick.</p>
+  <p class="lede">Pick your city and your working hours, then download one calendar file. It blocks your diary as out of office from the time you need to leave until the end of your working day, on every Friday and festival eve in the next twelve months when leaving early is needed.</p>
+  <p class="fine">Nothing you enter is stored or sent anywhere except the request to hebcal.com for your city's candle-lighting times.</p>
 
   <form id="form">
     <div class="row">
@@ -70,15 +70,15 @@
       <div class="inline"><select id="country" name="country"></select></div>
     </div>
     <div class="row">
-      <label for="community">Community</label>
+      <label for="community">City</label>
       <div class="inline"><select id="community" name="community"></select></div>
-      <p class="hint">Pick the nearest city. Being twenty miles out changes the times by about a minute.</p>
+      <p class="hint">Choose the nearest city. Twenty miles out changes the times by about a minute.</p>
       <p class="hint" id="place-note"></p>
       <details>
-        <summary>Somewhere else</summary>
-        <label for="geonameid">Hebcal place id</label>
-        <input type="text" id="geonameid" inputmode="numeric" placeholder="e.g. 2643123">
-        Find it by searching your town on hebcal.com/shabbat; the number appears in the page address as geonameid.
+        <summary>My city is not listed</summary>
+        <label for="geonameid">Hebcal place number</label>
+        <input type="text" id="geonameid" inputmode="numeric" placeholder="for example 2643123">
+        Search for your town at hebcal.com/shabbat, then copy the number that follows <em>geonameid=</em> in the page address.
       </details>
     </div>
     <div class="row">
@@ -93,7 +93,7 @@
     <div class="row">
       <label for="finish">Working day ends</label>
       <div class="inline"><input type="time" id="finish"></div>
-      <p class="hint">A block is only created when you would need to leave before this time.</p>
+      <p class="hint">Blocks are only created on days when you would need to leave before this time.</p>
     </div>
     <div class="row">
       <label for="reminder">Reminder</label>
@@ -102,11 +102,11 @@
     </div>
     <div class="row">
       <label for="subject">Appointment title</label>
-      <div class="inline"><input type="text" id="subject" size="24"> <span class="unit">followed by the candle-lighting time</span></div>
+      <div class="inline"><input type="text" id="subject" size="24"> <span class="unit">the candle-lighting time is added after it</span></div>
     </div>
     <div class="row">
       <span class="lbl">Privacy</span>
-      <label><input type="checkbox" id="private"> Mark the appointments as private</label>
+      <label><input type="checkbox" id="private"> Mark the appointments as private, so colleagues see only that you are out of office</label>
     </div>
     <div class="row">
       <span class="lbl">Period</span>
@@ -130,7 +130,7 @@
       <label><input type="radio" name="platform" id="platform-mac" value="mac"> Mac</label>
     </div>
     <div id="instructions"></div>
-    <p class="fine">Next year, delete this year's blocks before importing the new file: in Outlook, search your calendar for the category <em>Shabbos</em> and delete the results in one go. Apple Calendar replaces them on its own.</p>
+    <p class="fine">Next year, come back for a new file. Before importing it in Outlook, search your calendar for the category <em>Shabbos</em> and delete the old blocks in one go. Apple Calendar replaces them on its own.</p>
   </section>
 
   <footer>Made by Michael Douek. Times from <a href="https://www.hebcal.com">Hebcal</a>. Check them against your community's published times.</footer>
@@ -183,7 +183,7 @@
   sel.addEventListener("change", () => { $("geonameid").value = ""; $("place-note").textContent = ""; });
   $("geonameid").addEventListener("input", () => {
     const v = $("geonameid").value.trim();
-    $("place-note").textContent = v ? `Using Hebcal place id ${v} instead of the community above. Pick a community to switch back.` : "";
+    $("place-note").textContent = v ? `Using Hebcal place number ${v} instead of the city above. Pick a city to switch back.` : "";
   });
 
   function currentPlace() {
@@ -209,7 +209,7 @@
   $("form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const manual = $("geonameid").value.trim();
-    if (manual && !/^\d+$/.test(manual)) { hideResults(); setStatus("The Hebcal place id must be a number, for example 2643123.", true); return; }
+    if (manual && !/^\d+$/.test(manual)) { hideResults(); setStatus("The Hebcal place number must be digits only, for example 2643123.", true); return; }
     const settings = readSettings();
     hideResults();
     setStatus("Fetching times from Hebcal…");
