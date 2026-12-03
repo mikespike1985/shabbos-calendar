@@ -81,6 +81,11 @@ export function escapeText(s) {
   return String(s).replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
 }
 
+// HTML-escape data placed inside the X-ALT-DESC HTML body (Outlook renders this version).
+function htmlEscape(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 // RFC 5545 3.1: lines of at most 75 octets, continuation lines start with a space.
 export function foldLine(s) {
   const enc = new TextEncoder();
@@ -106,8 +111,10 @@ export function toIcs(events, settings, meta) {
   let out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Michael Douek//Shabbos leave-early calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"].join(CRLF) + CRLF;
   for (const e of events) {
     const title = e.occasion ? `${settings.subject} (${e.occasion}) ${e.candle}` : `${settings.subject} ${e.candle}`;
-    let description = `Times for ${meta.placeTitle}\n${e.occasion || "Shabbos"}\nCandle lighting ${e.candle}\nLeave by ${e.leave}`;
-    if (meta.pageUrl) description += `\n\nCreated with ${meta.pageUrl}`;
+    const lines = [`Times for ${meta.placeTitle}`, e.occasion || "Shabbos", `Candle lighting ${e.candle}`, `Leave by ${e.leave}`];
+    if (meta.pageUrl) { lines.push("", `Created with ${meta.pageUrl}`); }
+    const description = lines.join("\n");
+    const html = `<html><body>${lines.map((l) => (l === "" ? "" : htmlEscape(l))).join("<br>")}</body></html>`;
     out += "BEGIN:VEVENT" + CRLF;
     out += foldLine(`UID:shabbos-${e.date.replace(/-/g, "")}@shabbos-leave-early`);
     out += `DTSTAMP:${stamp}` + CRLF;
@@ -116,6 +123,7 @@ export function toIcs(events, settings, meta) {
     out += `DTEND:${local(e.date, e.finish)}` + CRLF;
     out += foldLine(`SUMMARY:${escapeText(title)}`);
     out += foldLine(`DESCRIPTION:${escapeText(description)}`);
+    out += foldLine(`X-ALT-DESC;FMTTYPE=text/html:${escapeText(html)}`);
     out += foldLine(`LOCATION:${escapeText(meta.placeTitle)}`);
     if (meta.pageUrl) out += foldLine(`URL:${meta.pageUrl}`);
     out += "CATEGORIES:Shabbos" + CRLF;
