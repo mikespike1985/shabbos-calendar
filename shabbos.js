@@ -8,6 +8,7 @@ export const DEFAULTS = {
   reminderMin: 15,
   isPrivate: true,
   subject: "Leave early",
+  roundLeaveTo: 0,      // when > 0, round the leave time to this many minutes (15 = nearest quarter hour)
 };
 
 const HEBCAL_BASE = "https://www.hebcal.com/hebcal";
@@ -70,8 +71,14 @@ export function buildEvents(hebcalJson, settings) {
     if (yomTov.has(date)) continue;               // the eve is itself Yom Tov
     const candleMin = toMin(item.date.slice(11, 16));
     const leaveMin = candleMin - settings.leaveMin;
-    if (leaveMin >= finishMin) continue;          // no need to leave early
-    events.push({ date, occasion: occasionFor(item, date, yomTovTitle), candle: toHHMM(candleMin), leave: toHHMM(leaveMin), finish: settings.finish });
+    if (leaveMin >= finishMin) continue;          // no need to leave early (decided on the exact time)
+    let blockStart = leaveMin;
+    const step = settings.roundLeaveTo || 0;
+    if (step > 0) {
+      blockStart = Math.round(leaveMin / step) * step;
+      if (blockStart >= finishMin) blockStart = Math.floor(leaveMin / step) * step;   // keep the block before the finish
+    }
+    events.push({ date, occasion: occasionFor(item, date, yomTovTitle), candle: toHHMM(candleMin), leave: toHHMM(blockStart), finish: settings.finish });
   }
   events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return events;

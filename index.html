@@ -119,6 +119,11 @@
       <p class="hint">Travel time plus whatever you need before lighting.</p>
     </div>
     <div class="row">
+      <span class="lbl">Tidy times</span>
+      <label><input type="checkbox" id="round"> Round the leave time to the nearest quarter hour</label>
+      <p class="hint">For example 14:03 becomes 14:00. The candle-lighting time in the title stays exact.</p>
+    </div>
+    <div class="row">
       <label for="finish">Working day ends</label>
       <div class="inline"><input type="time" id="finish"></div>
       <p class="hint">Only days where you must leave before this get a block.</p>
@@ -208,7 +213,7 @@
 
   // Defaults
   $("offset").value = DEFAULTS.offsetMin; $("leave").value = DEFAULTS.leaveMin; $("finish").value = DEFAULTS.finish;
-  $("reminder").value = DEFAULTS.reminderMin; $("subject").value = DEFAULTS.subject; $("private").checked = DEFAULTS.isPrivate;
+  $("reminder").value = DEFAULTS.reminderMin; $("subject").value = DEFAULTS.subject; $("private").checked = DEFAULTS.isPrivate; $("round").checked = DEFAULTS.roundLeaveTo > 0;
   const span = horizon(new Date());
   const shortDate = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
   $("period").textContent = `Next twelve months (${shortDate(span.start)} to ${shortDate(span.end)})`;
@@ -239,6 +244,7 @@
       finish,
       reminderMin: clampInt($("reminder").value, 0, 240, DEFAULTS.reminderMin),
       isPrivate: $("private").checked,
+      roundLeaveTo: $("round").checked ? 15 : 0,
       subject: $("subject").value.trim() || DEFAULTS.subject,
       ...span,
       place: currentPlace(),
