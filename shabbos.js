@@ -114,7 +114,8 @@ export function toIcs(events, settings, meta) {
     const lines = [`Times for ${meta.placeTitle}`, e.occasion || "Shabbos", `Candle lighting ${e.candle}`, `Leave by ${e.leave}`];
     if (meta.pageUrl) { lines.push("", `Created with ${meta.pageUrl}`); }
     const description = lines.join("\n");
-    const html = `<html><body>${lines.map((l) => (l === "" ? "" : htmlEscape(l))).join("<br>")}</body></html>`;
+    const htmlLine = (l) => l === "" ? "" : (meta.pageUrl && l.startsWith("Created with ")) ? `Created with <a href="${htmlEscape(meta.pageUrl)}">${htmlEscape(meta.pageUrl)}</a>` : htmlEscape(l);
+    const html = `<html><body>${lines.map(htmlLine).join("<br>")}</body></html>`;
     out += "BEGIN:VEVENT" + CRLF;
     out += foldLine(`UID:shabbos-${e.date.replace(/-/g, "")}@shabbos-leave-early`);
     out += `DTSTAMP:${stamp}` + CRLF;
