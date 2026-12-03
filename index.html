@@ -64,13 +64,18 @@
   <p class="lede">Choose your community and your working hours. You get one calendar file with a private, out-of-office block from the time you need to leave until the end of your working day, for every Friday and festival eve in the next twelve months.</p>
   <p class="fine">Nothing is uploaded. Candle-lighting times come from hebcal.com for the place you pick.</p>
 
-  <form id="form" novalidate>
+  <form id="form">
+    <div class="row">
+      <label for="country">Country</label>
+      <div class="inline"><select id="country" name="country"></select></div>
+    </div>
     <div class="row">
       <label for="community">Community</label>
       <div class="inline">
         <select id="community" name="community"></select>
         <button type="button" class="quiet" id="use-location">Use my current location</button>
       </div>
+      <p class="hint">Pick the nearest city. Being twenty miles out changes the times by about a minute.</p>
       <p class="hint" id="place-note"></p>
       <details>
         <summary>Somewhere else</summary>
@@ -96,6 +101,7 @@
     <div class="row">
       <label for="reminder">Reminder</label>
       <div class="inline"><input type="number" id="reminder" min="0" max="240" step="5"> <span class="unit">minutes before leaving</span></div>
+      <p class="hint">0 for no reminder.</p>
     </div>
     <div class="row">
       <label for="subject">Appointment title</label>
@@ -150,16 +156,28 @@
     </ol>`,
   };
 
-  // Community dropdown
-  const sel = $("community");
+  // Country, then community
+  const sel = $("community"), countrySel = $("country");
+  const countries = [...new Set(COMMUNITIES.map((c) => c.country))];
+  const regionOf = (country) => COMMUNITIES.find((c) => c.country === country).group;
   for (const g of GROUPS) {
+    const list = countries.filter((c) => regionOf(c) === g).sort();
+    if (!list.length) continue;
+    if (list.length === 1) { const o = document.createElement("option"); o.value = list[0]; o.textContent = list[0]; countrySel.appendChild(o); continue; }
     const og = document.createElement("optgroup"); og.label = g;
-    for (const c of COMMUNITIES.filter((c) => c.group === g)) {
-      const o = document.createElement("option"); o.value = String(c.id); o.textContent = c.name; og.appendChild(o);
-    }
-    sel.appendChild(og);
+    for (const c of list) { const o = document.createElement("option"); o.value = c; o.textContent = c; og.appendChild(o); }
+    countrySel.appendChild(og);
   }
-  sel.value = "2643123";
+  function fillCommunities(country, keepId) {
+    sel.innerHTML = "";
+    for (const c of COMMUNITIES.filter((c) => c.country === country).sort((a, b) => a.name.localeCompare(b.name))) {
+      const o = document.createElement("option"); o.value = String(c.id); o.textContent = c.name; sel.appendChild(o);
+    }
+    if (keepId && [...sel.options].some((o) => o.value === String(keepId))) sel.value = String(keepId);
+  }
+  countrySel.value = "United Kingdom";
+  fillCommunities("United Kingdom", 2643123);
+  countrySel.addEventListener("change", () => { fillCommunities(countrySel.value); sel.dispatchEvent(new Event("change")); });
 
   // Defaults
   $("offset").value = DEFAULTS.offsetMin; $("leave").value = DEFAULTS.leaveMin; $("finish").value = DEFAULTS.finish;

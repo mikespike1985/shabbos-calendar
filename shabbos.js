@@ -28,8 +28,7 @@ export function hebcalUrl(settings) {
     p.set("longitude", String(place.longitude));
     p.set("tzid", place.tzid);
   }
-  const base = (typeof globalThis !== "undefined" && globalThis.__hebcalBase) || HEBCAL_BASE;
-  return `${base}?${p.toString()}`;
+  return `${HEBCAL_BASE}?${p.toString()}`;
 }
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -44,11 +43,23 @@ export function horizon(today) {
 // "HH:MM" <-> minutes since midnight
 const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 const toHHMM = (min) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
-const weekdayOf = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+const utcDate = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const weekdayOf = (ymd) => utcDate(ymd).getUTCDay();
+const nextDay = (ymd) => { const d = utcDate(ymd); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+
+// What the person is leaving early for: Hebcal's own "Erev …" label, otherwise the Yom Tov that
+// starts that evening (so a Chol Hamoed eve reads "Erev Pesach VII", not "Pesach VI (CH''M)"),
+// otherwise an ordinary Shabbat (null).
+function occasionFor(item, date, yomTovTitle) {
+  if (item.memo && /^Erev\b/.test(item.memo)) return item.memo;
+  const next = yomTovTitle.get(nextDay(date));
+  return next ? `Erev ${next}` : null;
+}
 
 export function buildEvents(hebcalJson, settings) {
   const items = hebcalJson.items || [];
-  const yomTov = new Set(items.filter((i) => i.category === "holiday" && i.yomtov === true).map((i) => i.date.slice(0, 10)));
+  const yomTovTitle = new Map(items.filter((i) => i.category === "holiday" && i.yomtov === true).map((i) => [i.date.slice(0, 10), i.title]));
+  const yomTov = new Set(yomTovTitle.keys());
   const finishMin = toMin(settings.finish);
   const events = [];
   for (const item of items) {
@@ -60,7 +71,7 @@ export function buildEvents(hebcalJson, settings) {
     const candleMin = toMin(item.date.slice(11, 16));
     const leaveMin = candleMin - settings.leaveMin;
     if (leaveMin >= finishMin) continue;          // no need to leave early
-    events.push({ date, occasion: item.memo || null, candle: toHHMM(candleMin), leave: toHHMM(leaveMin), finish: settings.finish });
+    events.push({ date, occasion: occasionFor(item, date, yomTovTitle), candle: toHHMM(candleMin), leave: toHHMM(leaveMin), finish: settings.finish });
   }
   events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return events;
@@ -109,7 +120,7 @@ export function toIcs(events, settings, meta) {
     out += "TRANSP:OPAQUE" + CRLF;
     out += "X-MICROSOFT-CDO-BUSYSTATUS:OOF" + CRLF;
     if (settings.isPrivate) out += "CLASS:PRIVATE" + CRLF;
-    out += ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Time to leave", `TRIGGER:-PT${Math.max(0, settings.reminderMin)}M`, "END:VALARM"].join(CRLF) + CRLF;
+    if (settings.reminderMin > 0) out += ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Time to leave", `TRIGGER:-PT${settings.reminderMin}M`, "END:VALARM"].join(CRLF) + CRLF;
     out += "END:VEVENT" + CRLF;
   }
   out += "END:VCALENDAR" + CRLF;
@@ -117,13 +128,15 @@ export function toIcs(events, settings, meta) {
 }
 
 const fail = (kind, message) => Object.assign(new Error(message), { kind });
+const TIMEOUT_MS = 20000;
 
 // Fetch a year of Hebcal data for the settings and turn it into events and an .ics (null when none).
 export async function generate(settings, fetchImpl = globalThis.fetch) {
   let json, res;
   try {
-    res = await fetchImpl(hebcalUrl(settings));
+    res = await fetchImpl(hebcalUrl(settings), { signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (err) {
+    if (err && (err.name === "TimeoutError" || err.name === "AbortError")) throw fail("network", "Hebcal took too long to answer");
     throw fail("network", `Could not reach Hebcal (${err && err.message ? err.message : err})`);
   }
   if (!res.ok) {
@@ -133,7 +146,10 @@ export async function generate(settings, fetchImpl = globalThis.fetch) {
     throw fail("network", `Could not reach Hebcal (HTTP ${res.status})`);
   }
   try { json = await res.json(); } catch (err) { throw fail("network", "Could not reach Hebcal (unreadable reply)"); }
-  const placeTitle = (json.location && json.location.title) || "your location";
+  const place = settings.place || {};
+  const placeTitle = place.latitude !== undefined
+    ? `Your location (${place.latitude}, ${place.longitude})`
+    : (json.location && json.location.title) || "your location";
   const events = buildEvents(json, settings);
   const ics = events.length ? toIcs(events, settings, { placeTitle, now: new Date() }) : null;
   return { events, placeTitle, ics };

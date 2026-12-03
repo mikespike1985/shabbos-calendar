@@ -163,3 +163,48 @@ test("generate marks network failures as such", async () => {
   const fetchImpl = async () => { throw new TypeError("Failed to fetch"); };
   await assert.rejects(() => generate(base, fetchImpl), (e) => e.kind === "network");
 });
+
+// ---- Review minors ----
+test("hebcalUrl ignores any global override (no test hook in production)", () => {
+  globalThis.__hebcalBase = "http://127.0.0.1:9/";
+  try { assert.ok(hebcalUrl(base).startsWith("https://www.hebcal.com/hebcal?")); } finally { delete globalThis.__hebcalBase; }
+});
+
+test("generate passes an abort signal so a hung Hebcal cannot stall the page", async () => {
+  let seen;
+  const fetchImpl = async (url, opts) => { seen = opts; return { ok: true, status: 200, json: async () => fixture }; };
+  await generate(base, fetchImpl);
+  assert.ok(seen && seen.signal instanceof AbortSignal);
+});
+
+test("generate reports a timeout in plain words", async () => {
+  const fetchImpl = async () => { const e = new Error("aborted"); e.name = "TimeoutError"; throw e; };
+  await assert.rejects(() => generate(base, fetchImpl), (e) => e.kind === "network" && /took too long/.test(e.message));
+});
+
+test("current-location place is named plainly rather than as Hebcal's coordinate string", async () => {
+  const json = { ...fixture, location: { title: "53°28′N 2°14′W Europe/London" } };
+  const fetchImpl = async () => ({ ok: true, status: 200, json: async () => json });
+  const r = await generate({ ...base, place: { latitude: 53.48, longitude: -2.24, tzid: "Europe/London" } }, fetchImpl);
+  assert.equal(r.placeTitle, "Your location (53.48, -2.24)");
+});
+
+test("a reminder of zero writes no alarm", () => {
+  const ics = toIcs(twoEvents, { ...base, reminderMin: 0 }, meta);
+  assert.equal(ics.includes("BEGIN:VALARM"), false);
+});
+
+test("Chol Hamoed eves are named for the festival that starts that evening", () => {
+  const ev = buildEvents(fixture, { ...base, finish: "21:00" });
+  const byDate = Object.fromEntries(ev.map((e) => [e.date, e.occasion]));
+  assert.equal(byDate["2027-10-22"], "Erev Shmini Atzeret");   // Friday, Hoshana Raba
+  assert.equal(byDate["2027-04-27"], "Erev Pesach VII");        // Tuesday, Chol Hamoed
+  assert.equal(byDate["2027-10-01"], "Erev Rosh Hashana");      // Hebcal's own Erev label kept
+  assert.equal(byDate["2026-12-04"], null);                     // ordinary Friday
+});
+
+test("real fixture: Friday 15 Oct 2027 is both Shabbat and Erev Sukkot and yields one festival event", () => {
+  const ev = buildEvents(fixture, base).filter((e) => e.date === "2027-10-15");
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].occasion, "Erev Sukkot");
+});
