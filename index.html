@@ -237,7 +237,7 @@
     const settings = readSettings();
     hideResults();
     setStatus("Fetching times from Hebcal…");
-    $("generate").disabled = true; $("download-now").disabled = true;
+    for (const id of ["generate", "download-now", "show-graph"]) $(id).disabled = true;
     try {
       const { events, placeTitle, ics } = await generate(settings);
       if (!events.length) { setStatus(`No early finishes needed for ${placeTitle} with these settings.`); return; }
@@ -265,7 +265,7 @@
     } catch (err) {
       setStatus(err.kind === "network" ? `${err.message}. Check your connection and try again.` : err.message, true);
     } finally {
-      $("generate").disabled = false; $("download-now").disabled = false;
+      for (const id of ["generate", "download-now", "show-graph"]) $(id).disabled = false;
     }
   }
 
