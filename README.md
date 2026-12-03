@@ -3,7 +3,7 @@
 A single web page that produces one `.ics` calendar file blocking your diary from the time you
 need to leave work until the end of your working day, on every Friday and festival eve in the next
 twelve months where leaving early is needed. Appointments are marked out of office and, by default,
-private. Candle-lighting times come from [Hebcal](https://www.hebcal.com) for the community you pick.
+private (Outlook honours the private flag; Apple Calendar has no such setting). Candle-lighting times come from [Hebcal](https://www.hebcal.com) for the community you pick.
 
 Nothing is uploaded anywhere. The only network call the page makes is to hebcal.com.
 

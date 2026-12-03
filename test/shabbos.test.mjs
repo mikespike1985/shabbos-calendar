@@ -208,3 +208,24 @@ test("real fixture: Friday 15 Oct 2027 is both Shabbat and Erev Sukkot and yield
   assert.equal(ev.length, 1);
   assert.equal(ev[0].occasion, "Erev Sukkot");
 });
+
+test("each event carries a link back to the page in its notes and URL", () => {
+  const ics = toIcs(twoEvents, base, { ...meta, pageUrl: "https://example.org/shabbos-calendar/" });
+  assert.ok(ics.includes("URL:https://example.org/shabbos-calendar/\r\n"));
+  assert.ok(ics.replace(/\r\n /g, "").includes("\\nCreated with https://example.org/shabbos-calendar/"));
+  const without = toIcs(twoEvents, base, meta);
+  assert.equal(without.includes("URL:"), false);
+});
+
+// ---- Graph summary ----
+import { summarize } from "../shabbos.js";
+
+test("summarize totals the time away from work and finds the longest day", () => {
+  const s = summarize(twoEvents);
+  assert.deepEqual(s, { days: 2, totalMin: 239, maxMin: 207, maxDate: "2026-12-04", perDay: [
+    { date: "2026-12-04", minutes: 207 }, { date: "2027-10-01", minutes: 32 } ] });
+});
+
+test("summarize of nothing is zero, not an error", () => {
+  assert.deepEqual(summarize([]), { days: 0, totalMin: 0, maxMin: 0, maxDate: null, perDay: [] });
+});

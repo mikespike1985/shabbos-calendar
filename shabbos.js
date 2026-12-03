@@ -106,7 +106,8 @@ export function toIcs(events, settings, meta) {
   let out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Michael Douek//Shabbos leave-early calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"].join(CRLF) + CRLF;
   for (const e of events) {
     const title = e.occasion ? `${settings.subject} (${e.occasion}) ${e.candle}` : `${settings.subject} ${e.candle}`;
-    const description = `Times for ${meta.placeTitle}\n${e.occasion || "Shabbat"}\nCandle lighting ${e.candle}\nLeave by ${e.leave}`;
+    let description = `Times for ${meta.placeTitle}\n${e.occasion || "Shabbos"}\nCandle lighting ${e.candle}\nLeave by ${e.leave}`;
+    if (meta.pageUrl) description += `\n\nCreated with ${meta.pageUrl}`;
     out += "BEGIN:VEVENT" + CRLF;
     out += foldLine(`UID:shabbos-${e.date.replace(/-/g, "")}@shabbos-leave-early`);
     out += `DTSTAMP:${stamp}` + CRLF;
@@ -116,6 +117,7 @@ export function toIcs(events, settings, meta) {
     out += foldLine(`SUMMARY:${escapeText(title)}`);
     out += foldLine(`DESCRIPTION:${escapeText(description)}`);
     out += foldLine(`LOCATION:${escapeText(meta.placeTitle)}`);
+    if (meta.pageUrl) out += foldLine(`URL:${meta.pageUrl}`);
     out += "CATEGORIES:Shabbos" + CRLF;
     out += "TRANSP:OPAQUE" + CRLF;
     out += "X-MICROSOFT-CDO-BUSYSTATUS:OOF" + CRLF;
@@ -151,11 +153,19 @@ export async function generate(settings, fetchImpl = globalThis.fetch) {
     ? `Your location (${place.latitude}, ${place.longitude})`
     : (json.location && json.location.title) || "your location";
   const events = buildEvents(json, settings);
-  const ics = events.length ? toIcs(events, settings, { placeTitle, now: new Date() }) : null;
+  const ics = events.length ? toIcs(events, settings, { placeTitle, now: new Date(), pageUrl: settings.pageUrl }) : null;
   return { events, placeTitle, ics };
 }
 
 // Which import instructions to show first.
 export function detectPlatform(userAgent) {
   return /Macintosh|Mac OS X/.test(userAgent || "") ? "mac" : "windows";
+}
+
+// Minutes away from work per early day, for the graph and its headline.
+export function summarize(events) {
+  const perDay = events.map((e) => ({ date: e.date, minutes: toMin(e.finish) - toMin(e.leave) }));
+  const totalMin = perDay.reduce((a, d) => a + d.minutes, 0);
+  const longest = perDay.reduce((best, d) => (d.minutes > (best ? best.minutes : -1) ? d : best), null);
+  return { days: perDay.length, totalMin, maxMin: longest ? longest.minutes : 0, maxDate: longest ? longest.date : null, perDay };
 }
