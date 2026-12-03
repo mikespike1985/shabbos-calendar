@@ -144,7 +144,6 @@
   import { COMMUNITIES } from "./communities.js";
 
   const $ = (id) => document.getElementById(id);
-  const GROUPS = ["UK", "USA", "Canada", "Europe", "Australia & NZ", "South Africa"];
   const INSTRUCTIONS = {
     windows: `<ol>
       <li><strong>Outlook (classic):</strong> File, then Open &amp; Export, then Import/Export, choose <em>Import an iCalendar (.ics) or vCalendar file</em>, pick the file and choose <em>Import</em>.</li>
@@ -158,16 +157,8 @@
 
   // Country, then community
   const sel = $("community"), countrySel = $("country");
-  const countries = [...new Set(COMMUNITIES.map((c) => c.country))];
-  const regionOf = (country) => COMMUNITIES.find((c) => c.country === country).group;
-  for (const g of GROUPS) {
-    const list = countries.filter((c) => regionOf(c) === g).sort();
-    if (!list.length) continue;
-    if (list.length === 1) { const o = document.createElement("option"); o.value = list[0]; o.textContent = list[0]; countrySel.appendChild(o); continue; }
-    const og = document.createElement("optgroup"); og.label = g;
-    for (const c of list) { const o = document.createElement("option"); o.value = c; o.textContent = c; og.appendChild(o); }
-    countrySel.appendChild(og);
-  }
+  const countries = [...new Set(COMMUNITIES.map((c) => c.country))].sort((a, b) => a.localeCompare(b));
+  for (const c of countries) { const o = document.createElement("option"); o.value = c; o.textContent = c; countrySel.appendChild(o); }
   function fillCommunities(country, keepId) {
     sel.innerHTML = "";
     for (const c of COMMUNITIES.filter((c) => c.country === country).sort((a, b) => a.name.localeCompare(b.name))) {
