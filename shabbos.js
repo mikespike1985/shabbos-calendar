@@ -1,0 +1,145 @@
+// Shabbos leave-early calendar — core logic (no dependencies, runs in browser and Node).
+// Times come from Hebcal; this module decides which eves need an early finish and writes the .ics.
+
+export const DEFAULTS = {
+  offsetMin: 18,        // candle lighting this many minutes before sunset
+  leaveMin: 90,         // leave this many minutes before candle lighting
+  finish: "17:30",      // end of the working day
+  reminderMin: 15,
+  isPrivate: true,
+  subject: "Leave early",
+};
+
+const HEBCAL_BASE = "https://www.hebcal.com/hebcal";
+
+export function hebcalUrl(settings) {
+  const p = new URLSearchParams({
+    v: "1", cfg: "json", maj: "on", c: "on", i: "off", M: "on",
+    b: String(settings.offsetMin),
+    start: settings.start, end: settings.end,
+  });
+  const place = settings.place || {};
+  if (place.geonameid) {
+    p.set("geo", "geonameid");
+    p.set("geonameid", String(place.geonameid));
+  } else {
+    p.set("geo", "pos");
+    p.set("latitude", String(place.latitude));
+    p.set("longitude", String(place.longitude));
+    p.set("tzid", place.tzid);
+  }
+  const base = (typeof globalThis !== "undefined" && globalThis.__hebcalBase) || HEBCAL_BASE;
+  return `${base}?${p.toString()}`;
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+export function horizon(today) {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const end = new Date(start.getFullYear() + 1, start.getMonth(), start.getDate());
+  return { start: isoDate(start), end: isoDate(end) };
+}
+
+// "HH:MM" <-> minutes since midnight
+const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const toHHMM = (min) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
+const weekdayOf = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+
+export function buildEvents(hebcalJson, settings) {
+  const items = hebcalJson.items || [];
+  const yomTov = new Set(items.filter((i) => i.category === "holiday" && i.yomtov === true).map((i) => i.date.slice(0, 10)));
+  const finishMin = toMin(settings.finish);
+  const events = [];
+  for (const item of items) {
+    if (item.category !== "candles") continue;
+    const date = item.date.slice(0, 10);          // the town's local date, as Hebcal wrote it
+    const wd = weekdayOf(date);
+    if (wd === 0 || wd === 6) continue;           // no work on Saturday or Sunday
+    if (yomTov.has(date)) continue;               // the eve is itself Yom Tov
+    const candleMin = toMin(item.date.slice(11, 16));
+    const leaveMin = candleMin - settings.leaveMin;
+    if (leaveMin >= finishMin) continue;          // no need to leave early
+    events.push({ date, occasion: item.memo || null, candle: toHHMM(candleMin), leave: toHHMM(leaveMin), finish: settings.finish });
+  }
+  events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return events;
+}
+
+export function escapeText(s) {
+  return String(s).replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+}
+
+// RFC 5545 3.1: lines of at most 75 octets, continuation lines start with a space.
+export function foldLine(s) {
+  const enc = new TextEncoder();
+  const lines = [];
+  let cur = "", octets = 0;
+  for (const ch of s) {
+    const n = enc.encode(ch).length;
+    const limit = lines.length ? 74 : 75;   // continuation lines carry a leading space
+    if (octets + n > limit) { lines.push(cur); cur = ""; octets = 0; }
+    cur += ch; octets += n;
+  }
+  lines.push(cur);
+  return lines.map((l, i) => (i ? " " + l : l)).join("\r\n") + "\r\n";
+}
+
+const stampUtc = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+const local = (ymd, hhmm) => `${ymd.replace(/-/g, "")}T${hhmm.replace(":", "")}00`;
+
+export function toIcs(events, settings, meta) {
+  const CRLF = "\r\n";
+  const stamp = stampUtc(meta.now || new Date());
+  const seq = Math.floor(((meta.now || new Date()).getTime() - Date.UTC(2020, 0, 1)) / 60000);
+  let out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Michael Douek//Shabbos leave-early calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"].join(CRLF) + CRLF;
+  for (const e of events) {
+    const title = e.occasion ? `${settings.subject} (${e.occasion}) ${e.candle}` : `${settings.subject} ${e.candle}`;
+    const description = `Times for ${meta.placeTitle}\n${e.occasion || "Shabbat"}\nCandle lighting ${e.candle}\nLeave by ${e.leave}`;
+    out += "BEGIN:VEVENT" + CRLF;
+    out += foldLine(`UID:shabbos-${e.date.replace(/-/g, "")}@shabbos-leave-early`);
+    out += `DTSTAMP:${stamp}` + CRLF;
+    out += `SEQUENCE:${seq}` + CRLF;
+    out += `DTSTART:${local(e.date, e.leave)}` + CRLF;
+    out += `DTEND:${local(e.date, e.finish)}` + CRLF;
+    out += foldLine(`SUMMARY:${escapeText(title)}`);
+    out += foldLine(`DESCRIPTION:${escapeText(description)}`);
+    out += foldLine(`LOCATION:${escapeText(meta.placeTitle)}`);
+    out += "CATEGORIES:Shabbos" + CRLF;
+    out += "TRANSP:OPAQUE" + CRLF;
+    out += "X-MICROSOFT-CDO-BUSYSTATUS:OOF" + CRLF;
+    if (settings.isPrivate) out += "CLASS:PRIVATE" + CRLF;
+    out += ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Time to leave", `TRIGGER:-PT${Math.max(0, settings.reminderMin)}M`, "END:VALARM"].join(CRLF) + CRLF;
+    out += "END:VEVENT" + CRLF;
+  }
+  out += "END:VCALENDAR" + CRLF;
+  return out;
+}
+
+const fail = (kind, message) => Object.assign(new Error(message), { kind });
+
+// Fetch a year of Hebcal data for the settings and turn it into events and an .ics (null when none).
+export async function generate(settings, fetchImpl = globalThis.fetch) {
+  let json, res;
+  try {
+    res = await fetchImpl(hebcalUrl(settings));
+  } catch (err) {
+    throw fail("network", `Could not reach Hebcal (${err && err.message ? err.message : err})`);
+  }
+  if (!res.ok) {
+    let detail = null;
+    try { detail = (await res.json()).error; } catch (_) { /* no JSON body */ }
+    if (detail) throw fail("hebcal", `Hebcal says: ${detail}`);
+    throw fail("network", `Could not reach Hebcal (HTTP ${res.status})`);
+  }
+  try { json = await res.json(); } catch (err) { throw fail("network", "Could not reach Hebcal (unreadable reply)"); }
+  const placeTitle = (json.location && json.location.title) || "your location";
+  const events = buildEvents(json, settings);
+  const ics = events.length ? toIcs(events, settings, { placeTitle, now: new Date() }) : null;
+  return { events, placeTitle, ics };
+}
+
+// Which import instructions to show first.
+export function detectPlatform(userAgent) {
+  return /Macintosh|Mac OS X/.test(userAgent || "") ? "mac" : "windows";
+}

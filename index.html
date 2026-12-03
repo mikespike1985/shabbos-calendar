@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shabbos leave-early calendar</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="One calendar file that blocks your diary from the time you need to leave until the end of your working day, every Friday and festival eve for the next twelve months.">
+<style>
+  /* Design tokens: dusk palette, one serif family, tabular figures in the times table.
+     paper #F4F6F8 · surface #FFFFFF · ink #16202B · muted #5E6975 · twilight #33467F · candle #B9771E */
+  :root {
+    --paper: #F4F6F8; --surface: #fff; --ink: #16202B; --muted: #5E6975; --rule: #D5DAE1;
+    --twilight: #33467F; --twilight-deep: #26355F; --candle: #B9771E;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); color: var(--ink); font: 17px/1.55 var(--serif); }
+  body { margin: 0; padding: 48px 20px 80px; }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 2.1rem; line-height: 1.15; font-weight: 600; margin: 0 0 14px; letter-spacing: -0.01em; }
+  .lede { font-size: 1.1rem; margin: 0 0 8px; max-width: 60ch; }
+  .fine { color: var(--muted); margin: 0 0 36px; font-size: 0.95rem; }
+  form { background: var(--surface); border: 1px solid var(--rule); padding: 28px 28px 8px; }
+  .row { display: grid; grid-template-columns: 15rem 1fr; gap: 6px 20px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .row:last-of-type { border-bottom: 0; }
+  .row > label:first-child, .row > .lbl { font-weight: 600; }
+  .hint { grid-column: 2; color: var(--muted); font-size: 0.9rem; margin: 0; }
+  select, input[type=number], input[type=time], input[type=text] { font: inherit; color: var(--ink); background: #fff; border: 1px solid #AEB6C2; border-radius: 3px; padding: 6px 8px; }
+  input[type=number] { width: 6.5rem; } input[type=time] { width: 8.5rem; } select { max-width: 100%; }
+  .inline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .unit { color: var(--muted); }
+  button, .button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 3px; padding: 9px 18px; border: 1px solid var(--twilight); background: var(--twilight); color: #fff; text-decoration: none; display: inline-block; }
+  button.quiet { background: transparent; color: var(--twilight); }
+  button:hover, .button:hover { background: var(--twilight-deep); color: #fff; }
+  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--candle); outline-offset: 2px; }
+  .actions { padding: 20px 0 20px; }
+  details { grid-column: 1 / -1; color: var(--muted); font-size: 0.95rem; } summary { cursor: pointer; }
+  #status { min-height: 1.6em; margin: 24px 0 8px; }
+  #status.error { color: #8B1E1E; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 8px 0 24px; background: var(--surface); border: 1px solid var(--rule); }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.9rem; }
+  td.num, th.num { text-align: right; }
+  td.leave { color: var(--twilight); font-weight: 600; }
+  tr.festival td.occasion { color: var(--candle); }
+  caption { text-align: left; caption-side: top; padding: 10px 12px; font-weight: 600; }
+  .download-wrap { margin: 0 0 36px; }
+  .hidden { display: none !important; }
+  .import { border-top: 1px solid var(--rule); padding-top: 24px; }
+  .import h2 { font-size: 1.25rem; margin: 0 0 10px; }
+  .platform { display: flex; gap: 18px; margin: 0 0 12px; }
+  .platform label { cursor: pointer; }
+  ol { padding-left: 1.2rem; } li { margin-bottom: 6px; }
+  footer { color: var(--muted); font-size: 0.9rem; margin-top: 40px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } .hint { grid-column: 1; } }
+  @media (prefers-reduced-motion: no-preference) { #preview tbody tr { animation: appear .25s ease-out both; } }
+  @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Leave work in time for Shabbos.</h1>
+  <p class="lede">Choose your community and your working hours. You get one calendar file with a private, out-of-office block from the time you need to leave until the end of your working day, for every Friday and festival eve in the next twelve months.</p>
+  <p class="fine">Nothing is uploaded. Candle-lighting times come from hebcal.com for the place you pick.</p>
+
+  <form id="form" novalidate>
+    <div class="row">
+      <label for="community">Community</label>
+      <div class="inline">
+        <select id="community" name="community"></select>
+        <button type="button" class="quiet" id="use-location">Use my current location</button>
+      </div>
+      <p class="hint" id="place-note"></p>
+      <details>
+        <summary>Somewhere else</summary>
+        <label for="geonameid">Hebcal place id</label>
+        <input type="text" id="geonameid" inputmode="numeric" placeholder="e.g. 2643123">
+        Find it by searching your town on hebcal.com/shabbat; the number appears in the page address as geonameid.
+      </details>
+    </div>
+    <div class="row">
+      <label for="offset">Candle lighting</label>
+      <div class="inline"><input type="number" id="offset" min="0" max="60" step="1"> <span class="unit">minutes before sunset</span></div>
+      <p class="hint">18 is the usual custom. Some communities use a different number.</p>
+    </div>
+    <div class="row">
+      <label for="leave">Leave work</label>
+      <div class="inline"><input type="number" id="leave" min="0" max="600" step="5"> <span class="unit">minutes before candle lighting</span></div>
+    </div>
+    <div class="row">
+      <label for="finish">Working day ends</label>
+      <div class="inline"><input type="time" id="finish"></div>
+      <p class="hint">A block is only created when you would need to leave before this time.</p>
+    </div>
+    <div class="row">
+      <label for="reminder">Reminder</label>
+      <div class="inline"><input type="number" id="reminder" min="0" max="240" step="5"> <span class="unit">minutes before leaving</span></div>
+    </div>
+    <div class="row">
+      <label for="subject">Appointment title</label>
+      <div class="inline"><input type="text" id="subject" size="24"> <span class="unit">followed by the candle-lighting time</span></div>
+    </div>
+    <div class="row">
+      <span class="lbl">Privacy</span>
+      <label><input type="checkbox" id="private"> Mark the appointments as private</label>
+    </div>
+    <div class="row">
+      <span class="lbl">Period</span>
+      <span id="period">Next twelve months from today</span>
+    </div>
+    <div class="actions"><button type="submit" id="generate">Show my dates</button></div>
+  </form>
+
+  <p id="status" role="status" aria-live="polite"></p>
+  <table id="preview" class="hidden">
+    <caption id="preview-caption"></caption>
+    <thead><tr><th>Date</th><th>Occasion</th><th class="num">Candle lighting</th><th class="num">Leave by</th><th class="num">Until</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="download-wrap"><a id="download" class="button hidden" href="#" download>Download calendar file</a></p>
+
+  <section class="import" id="import">
+    <h2>Adding the file to your calendar</h2>
+    <div class="platform" role="radiogroup" aria-label="Your computer">
+      <label><input type="radio" name="platform" id="platform-windows" value="windows"> Windows</label>
+      <label><input type="radio" name="platform" id="platform-mac" value="mac"> Mac</label>
+    </div>
+    <div id="instructions"></div>
+    <p class="fine">Next year, delete this year's blocks before importing the new file: in Outlook, search your calendar for the category <em>Shabbos</em> and delete the results in one go. Apple Calendar replaces them on its own.</p>
+  </section>
+
+  <footer>Made by Michael Douek. Times from <a href="https://www.hebcal.com">Hebcal</a>. Check them against your community's published times.</footer>
+</main>
+
+<script type="module">
+  import { DEFAULTS, horizon, generate, detectPlatform } from "./shabbos.js";
+  import { COMMUNITIES } from "./communities.js";
+
+  const $ = (id) => document.getElementById(id);
+  const GROUPS = ["UK", "USA", "Canada", "Europe", "Australia & NZ", "South Africa"];
+  const INSTRUCTIONS = {
+    windows: `<ol>
+      <li><strong>Outlook (classic):</strong> File, then Open &amp; Export, then Import/Export, choose <em>Import an iCalendar (.ics) or vCalendar file</em>, pick the file and choose <em>Import</em>.</li>
+      <li><strong>New Outlook or Outlook on the web:</strong> open Calendar, choose <em>Add calendar</em>, then <em>Upload from file</em>, pick the file and choose the calendar your colleagues see.</li>
+    </ol>`,
+    mac: `<ol>
+      <li><strong>Outlook for Mac:</strong> File, then Import, and choose the file. Dragging the file onto the calendar also works.</li>
+      <li><strong>Apple Calendar:</strong> double-click the file and choose your work calendar when asked.</li>
+    </ol>`,
+  };
+
+  // Community dropdown
+  const sel = $("community");
+  for (const g of GROUPS) {
+    const og = document.createElement("optgroup"); og.label = g;
+    for (const c of COMMUNITIES.filter((c) => c.group === g)) {
+      const o = document.createElement("option"); o.value = String(c.id); o.textContent = c.name; og.appendChild(o);
+    }
+    sel.appendChild(og);
+  }
+  sel.value = "2643123";
+
+  // Defaults
+  $("offset").value = DEFAULTS.offsetMin; $("leave").value = DEFAULTS.leaveMin; $("finish").value = DEFAULTS.finish;
+  $("reminder").value = DEFAULTS.reminderMin; $("subject").value = DEFAULTS.subject; $("private").checked = DEFAULTS.isPrivate;
+  const span = horizon(new Date());
+  $("period").textContent = `Next twelve months, ${fmtDate(span.start)} to ${fmtDate(span.end)}`;
+
+  // Platform instructions
+  const platform = detectPlatform(navigator.userAgent);
+  $("platform-" + platform).checked = true;
+  const showInstructions = () => { $("instructions").innerHTML = INSTRUCTIONS[document.querySelector("input[name=platform]:checked").value]; };
+  document.querySelectorAll("input[name=platform]").forEach((r) => r.addEventListener("change", showInstructions));
+  showInstructions();
+
+  // Current location
+  let geoPlace = null;
+  $("use-location").addEventListener("click", () => {
+    if (!navigator.geolocation) { setStatus("Your browser cannot share your location. Choose a community instead.", true); return; }
+    setStatus("Asking your browser for your location…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        geoPlace = { latitude: +pos.coords.latitude.toFixed(4), longitude: +pos.coords.longitude.toFixed(4), tzid: Intl.DateTimeFormat().resolvedOptions().timeZone };
+        $("place-note").textContent = `Using your current location (${geoPlace.latitude}, ${geoPlace.longitude}, ${geoPlace.tzid}). Pick a community to switch back.`;
+        setStatus("");
+      },
+      () => setStatus("Location not available. Choose a community instead.", true),
+      { timeout: 10000 }
+    );
+  });
+  sel.addEventListener("change", () => { geoPlace = null; $("geonameid").value = ""; $("place-note").textContent = ""; });
+  $("geonameid").addEventListener("input", () => {
+    const v = $("geonameid").value.trim();
+    $("place-note").textContent = v ? `Using Hebcal place id ${v} instead of the community above. Pick a community to switch back.` : "";
+  });
+
+  function currentPlace() {
+    const manual = $("geonameid").value.trim();
+    if (manual) return { geonameid: Number(manual) };
+    if (geoPlace) return geoPlace;
+    return { geonameid: Number(sel.value) };
+  }
+  function readSettings() {
+    const finish = $("finish").value || DEFAULTS.finish;
+    return {
+      offsetMin: clampInt($("offset").value, 0, 60, DEFAULTS.offsetMin),
+      leaveMin: clampInt($("leave").value, 0, 600, DEFAULTS.leaveMin),
+      finish,
+      reminderMin: clampInt($("reminder").value, 0, 240, DEFAULTS.reminderMin),
+      isPrivate: $("private").checked,
+      subject: $("subject").value.trim() || DEFAULTS.subject,
+      ...span,
+      place: currentPlace(),
+    };
+  }
+
+  let objectUrl = null;
+  $("form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const manual = $("geonameid").value.trim();
+    if (manual && !/^\d+$/.test(manual)) { hideResults(); setStatus("The Hebcal place id must be a number, for example 2643123.", true); return; }
+    const settings = readSettings();
+    hideResults();
+    setStatus("Fetching times from Hebcal…");
+    $("generate").disabled = true;
+    try {
+      const { events, placeTitle, ics } = await generate(settings);
+      if (!events.length) { setStatus(`No early finishes needed for ${placeTitle} with these settings.`); return; }
+      renderTable(events, placeTitle);
+      setStatus(`${events.length} ${events.length === 1 ? "day" : "days"} to leave early for ${placeTitle}.`);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+      const a = $("download"); a.href = objectUrl; a.download = `Shabbos leave early from ${span.start}.ics`; a.classList.remove("hidden");
+      a.focus();
+    } catch (err) {
+      setStatus(err.kind === "network" ? `${err.message}. Check your connection and try again.` : err.message, true);
+    } finally {
+      $("generate").disabled = false;
+    }
+  });
+
+  function renderTable(events, placeTitle) {
+    const tb = $("preview").querySelector("tbody"); tb.innerHTML = "";
+    for (const e of events) {
+      const tr = document.createElement("tr"); if (e.occasion) tr.className = "festival";
+      tr.innerHTML = `<td>${fmtDate(e.date)}</td><td class="occasion">${esc(e.occasion || "Shabbat")}</td><td class="num">${e.candle}</td><td class="num leave">${e.leave}</td><td class="num">${e.finish}</td>`;
+      tb.appendChild(tr);
+    }
+    $("preview-caption").textContent = `Early finishes for ${placeTitle}`;
+    $("preview").classList.remove("hidden");
+  }
+  function hideResults() { $("preview").classList.add("hidden"); $("download").classList.add("hidden"); }
+  function setStatus(text, isError = false) { const s = $("status"); s.textContent = text; s.classList.toggle("error", isError); }
+  function clampInt(v, lo, hi, dflt) { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; }
+  function fmtDate(ymd) { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+</script>
+</body>
+</html>
