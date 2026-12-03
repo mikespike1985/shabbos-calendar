@@ -71,10 +71,7 @@
     </div>
     <div class="row">
       <label for="community">Community</label>
-      <div class="inline">
-        <select id="community" name="community"></select>
-        <button type="button" class="quiet" id="use-location">Use my current location</button>
-      </div>
+      <div class="inline"><select id="community" name="community"></select></div>
       <p class="hint">Pick the nearest city. Being twenty miles out changes the times by about a minute.</p>
       <p class="hint" id="place-note"></p>
       <details>
@@ -183,22 +180,7 @@
   document.querySelectorAll("input[name=platform]").forEach((r) => r.addEventListener("change", showInstructions));
   showInstructions();
 
-  // Current location
-  let geoPlace = null;
-  $("use-location").addEventListener("click", () => {
-    if (!navigator.geolocation) { setStatus("Your browser cannot share your location. Choose a community instead.", true); return; }
-    setStatus("Asking your browser for your location…");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        geoPlace = { latitude: +pos.coords.latitude.toFixed(4), longitude: +pos.coords.longitude.toFixed(4), tzid: Intl.DateTimeFormat().resolvedOptions().timeZone };
-        $("place-note").textContent = `Using your current location (${geoPlace.latitude}, ${geoPlace.longitude}, ${geoPlace.tzid}). Pick a community to switch back.`;
-        setStatus("");
-      },
-      () => setStatus("Location not available. Choose a community instead.", true),
-      { timeout: 10000 }
-    );
-  });
-  sel.addEventListener("change", () => { geoPlace = null; $("geonameid").value = ""; $("place-note").textContent = ""; });
+  sel.addEventListener("change", () => { $("geonameid").value = ""; $("place-note").textContent = ""; });
   $("geonameid").addEventListener("input", () => {
     const v = $("geonameid").value.trim();
     $("place-note").textContent = v ? `Using Hebcal place id ${v} instead of the community above. Pick a community to switch back.` : "";
@@ -207,7 +189,6 @@
   function currentPlace() {
     const manual = $("geonameid").value.trim();
     if (manual) return { geonameid: Number(manual) };
-    if (geoPlace) return geoPlace;
     return { geonameid: Number(sel.value) };
   }
   function readSettings() {
