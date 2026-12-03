@@ -10,35 +10,40 @@
   /* Design tokens: dusk palette, one serif family, tabular figures in the times table.
      paper #F4F6F8 · surface #FFFFFF · ink #16202B · muted #5E6975 · twilight #33467F · candle #B9771E */
   :root {
-    --paper: #F4F6F8; --surface: #fff; --ink: #16202B; --muted: #5E6975; --rule: #D5DAE1;
-    --twilight: #33467F; --twilight-deep: #26355F; --candle: #B9771E;
+    --paper: #EEF1F6; --surface: #fff; --ink: #111A2E; --muted: #5B6676; --rule: #D3D9E3;
+    --twilight: #3A4C8C; --twilight-deep: #2B3A6E; --candle: #C8891A;
     --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   }
   * { box-sizing: border-box; }
   html { background: var(--paper); color: var(--ink); font: 17px/1.55 var(--serif); }
-  body { margin: 0; padding: 48px 20px 80px; }
-  main { max-width: 720px; margin: 0 auto; }
-  h1 { font-size: 2.1rem; line-height: 1.15; font-weight: 600; margin: 0 0 14px; letter-spacing: -0.01em; }
-  .lede { font-size: 1.1rem; margin: 0 0 8px; max-width: 60ch; }
+  body { margin: 0; padding: 0 20px 80px; }
+  main { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 2.2rem; line-height: 1.1; font-weight: 600; margin: 28px 0 14px; letter-spacing: -0.015em; }
+  #dusk { display: block; width: 100%; height: 28px; margin: 36px 0 0; }
+  #dusk .tick { fill: #fff; opacity: .9; }
+  @media (prefers-reduced-motion: no-preference) { #dusk .tick { animation: tick .5s ease-out both; } }
+  @keyframes tick { from { opacity: 0; } to { opacity: .9; } }
+  .lede { font-size: 1.1rem; margin: 0 0 8px; }
   .fine { color: var(--muted); margin: 0 0 36px; font-size: 0.95rem; }
-  form { background: var(--surface); border: 1px solid var(--rule); padding: 28px 28px 8px; }
-  .row { display: grid; grid-template-columns: 15rem 1fr; gap: 6px 20px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule); }
-  .row:last-of-type { border-bottom: 0; }
+  form { border-top: 1px solid var(--ink); padding: 4px 0 8px; }
+  .row { display: grid; grid-template-columns: 13rem 1fr; gap: 4px 20px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--rule); }
   .row > label:first-child, .row > .lbl { font-weight: 600; }
-  .hint { grid-column: 2; color: var(--muted); font-size: 0.9rem; margin: 0; }
+  .hint { grid-column: 2; color: var(--muted); font-size: 0.9rem; margin: 0; white-space: nowrap; }
   select, input[type=number], input[type=time], input[type=text] { font: inherit; color: var(--ink); background: #fff; border: 1px solid #AEB6C2; border-radius: 3px; padding: 6px 8px; }
-  input[type=number] { width: 6.5rem; } input[type=time] { width: 8.5rem; } select { max-width: 100%; }
+  input[type=number], input[type=time] { width: 7.5rem; } select, input[type=text] { width: 16rem; max-width: 100%; }
   .inline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .unit { color: var(--muted); }
   button, .button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 3px; padding: 9px 18px; border: 1px solid var(--twilight); background: var(--twilight); color: #fff; text-decoration: none; display: inline-block; }
   button.quiet { background: transparent; color: var(--twilight); }
   button:hover, .button:hover { background: var(--twilight-deep); color: #fff; }
   button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--candle); outline-offset: 2px; }
-  .actions { padding: 20px 0 20px; }
-  details { grid-column: 1 / -1; color: var(--muted); font-size: 0.95rem; } summary { cursor: pointer; }
+  .actions { padding: 22px 0 8px; }
+  details { grid-column: 2; color: var(--muted); font-size: 0.9rem; } summary { cursor: pointer; }
+  details input { margin: 6px 0; display: block; }
   #status { min-height: 1.6em; margin: 24px 0 8px; }
   #status.error { color: #8B1E1E; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 8px 0 24px; background: var(--surface); border: 1px solid var(--rule); }
+  td.num { font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
   th { font-weight: 600; color: var(--muted); font-size: 0.9rem; }
   td.num, th.num { text-align: right; }
@@ -47,14 +52,14 @@
   caption { text-align: left; caption-side: top; padding: 10px 12px; font-weight: 600; }
   .download-wrap { margin: 0 0 36px; }
   #chart { background: var(--surface); border: 1px solid var(--rule); padding: 20px 24px 8px; margin: 8px 0 24px; }
-  .hero { font-size: 2.4rem; font-weight: 600; margin: 0; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hero { font-size: 2.6rem; font-weight: 600; margin: 0; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   #hero-note { margin: 4px 0 16px; color: var(--muted); }
   #chart-svg svg { width: 100%; height: auto; display: block; }
   #chart-svg .bar { fill: var(--twilight); }
   #chart-svg .bar:hover { fill: var(--twilight-deep); }
   #chart-svg .grid { stroke: var(--rule); stroke-width: 1; }
   #chart-svg text { font: 12px var(--serif); fill: var(--muted); }
-  #chart-svg .label { fill: var(--ink); }
+  #chart-svg .label { fill: var(--candle); font-weight: 600; }
   .hidden { display: none !important; }
   .import { border-top: 1px solid var(--rule); padding-top: 24px; }
   .import h2 { font-size: 1.25rem; margin: 0 0 10px; }
@@ -62,7 +67,7 @@
   .platform label { cursor: pointer; }
   ol { padding-left: 1.2rem; } li { margin-bottom: 6px; }
   footer { color: var(--muted); font-size: 0.9rem; margin-top: 40px; }
-  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } .hint { grid-column: 1; } }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } .hint { grid-column: 1; white-space: normal; } }
   @media (prefers-reduced-motion: no-preference) { #preview tbody tr { animation: appear .25s ease-out both; } }
   @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 </style>
@@ -70,6 +75,13 @@
 <body>
 <noscript><p style="max-width:720px;margin:0 auto 24px;padding:12px 16px;border:1px solid #B9771E;background:#fff">This page needs JavaScript to fetch candle-lighting times and build your file. If your browser or company policy blocks it, ask the person who sent you the link for a ready-made file for your city.</p></noscript>
 <main>
+  <svg id="dusk" viewBox="0 0 720 28" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#8FB3DD"/><stop offset=".32" stop-color="#F0C878"/><stop offset=".5" stop-color="#D98B45"/><stop offset=".72" stop-color="#4E4F86"/><stop offset="1" stop-color="#111A2E"/>
+    </linearGradient></defs>
+    <rect width="720" height="28" fill="url(#sky)"/>
+    <g id="dusk-ticks"></g>
+  </svg>
   <h1>Erev Shabbos Appointment Generator</h1>
   <p class="lede">Blocks your diary as out of office from the time you need to leave until the end of your working day, on every Friday and Erev Yom Tov in the next twelve months. Only when leaving early is needed.</p>
   <p class="fine">Nothing you enter is stored or sent anywhere except the request to hebcal.com for your city's candle-lighting times.</p>
@@ -99,11 +111,12 @@
     <div class="row">
       <label for="leave">Leave work</label>
       <div class="inline"><input type="number" id="leave" min="0" max="600" step="5"> <span class="unit">minutes before candle lighting</span></div>
+      <p class="hint">Travel time plus whatever you need before lighting.</p>
     </div>
     <div class="row">
       <label for="finish">Working day ends</label>
       <div class="inline"><input type="time" id="finish"></div>
-      <p class="hint">Blocks are only created on days when you would need to leave before this time.</p>
+      <p class="hint">Only days where you must leave before this get a block.</p>
     </div>
     <div class="row">
       <label for="reminder">Reminder</label>
@@ -112,11 +125,13 @@
     </div>
     <div class="row">
       <label for="subject">Appointment title</label>
-      <div class="inline"><input type="text" id="subject" size="24"> <span class="unit">the candle-lighting time is added after it</span></div>
+      <div class="inline"><input type="text" id="subject"></div>
+      <p class="hint">The candle-lighting time is added after it.</p>
     </div>
     <div class="row">
       <span class="lbl">Privacy</span>
-      <label><input type="checkbox" id="private"> Mark the appointments as private, so colleagues see only that you are out of office</label>
+      <label><input type="checkbox" id="private"> Mark as private</label>
+      <p class="hint">Colleagues then see only that you are out of office.</p>
     </div>
     <div class="row">
       <span class="lbl">Period</span>
@@ -241,6 +256,7 @@
       const { events, placeTitle, ics } = await generate(settings);
       if (!events.length) { setStatus(`No early finishes needed for ${placeTitle} with these settings.`); return; }
       renderTable(events, placeTitle);
+      renderTicks(events);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
       const a = $("download"); a.href = objectUrl; a.download = `Shabbos leave early from ${span.start}.ics`;
@@ -277,6 +293,11 @@
     }
     $("preview-caption").textContent = `Early finishes for ${placeTitle}`;
     $("preview").classList.remove("hidden");
+  }
+  function renderTicks(events) {
+    const dayNum = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+    const x0 = dayNum(span.start), x1 = dayNum(span.end);
+    $("dusk-ticks").innerHTML = events.map((e, i) => `<rect class="tick" x="${(((dayNum(e.date) - x0) / (x1 - x0)) * 718).toFixed(1)}" y="0" width="2" height="28" style="animation-delay:${(i * 18)}ms"/>`).join("");
   }
   function hideResults() { for (const id of ["preview", "download", "after-download", "chart"]) $(id).classList.add("hidden"); }
 
